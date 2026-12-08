@@ -33,6 +33,10 @@ A Christmas kit for [Orca](https://github.com/stablyai/orca): two installable pl
 3. Install **Noel Theme** and **Noel Icons** (both are `data` plugins: colors and SVGs only, they run no code and need no approval).
 4. Settings → Appearance: choose *Noel Night* or *Noel Snow*, and the *Noel Icons* icon theme.
 
+> **Don't use Install plugin → Git URL with this repo's address.** That flow only reads an `orca-plugin.json`
+> at the repository root and fails with *"No readable orca-plugin.json was found"*. This repo holds two plugins in
+> subfolders, which Orca only installs through the catalog (steps 1–3 above).
+
 ## Snow overlay (optional, macOS)
 
 Orca has no extension point for drawing over its UI, so the snow is injected through Chromium's remote debugging port instead.
