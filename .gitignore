@@ -1,0 +1,5 @@
+.DS_Store
+__pycache__/
+snow/inject.log
+# Launcher app cục bộ: hard-code đường dẫn máy tác giả, người dùng chạy ./orca-noel trực tiếp.
+launcher.applescript

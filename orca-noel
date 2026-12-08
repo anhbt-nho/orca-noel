@@ -1,0 +1,22 @@
+#!/bin/zsh
+# Mở Orca kèm tuyết rơi. Dùng: ~/tools/orca-noel/orca-noel
+# Orca phải được mở BỞI script này (cần cờ cổng debug lúc khởi động); script không tự đóng Orca đang chạy.
+PORT=${ORCA_NOEL_PORT:-9333}
+DIR=${0:A:h}
+LOG=$DIR/snow/inject.log
+
+has_port() { curl -s --max-time 1 "http://127.0.0.1:$PORT/json/version" >/dev/null 2>&1 }
+
+if ! has_port; then
+  if pgrep -f "Orca.app/Contents/MacOS/Orca" >/dev/null; then
+    echo "Orca đang chạy nhưng không có cổng debug. Thoát hẳn Orca (Cmd+Q) rồi chạy lại script này." >&2
+    exit 1
+  fi
+  # Cổng chỉ nghe trên 127.0.0.1; Chromium chặn trang web lạ nối vào (remote-allow-origins mặc định).
+  open -a Orca --args --remote-debugging-port="$PORT"
+fi
+
+# Chỉ chạy 1 injector: kill bản cũ (nếu còn) trước khi bật bản mới.
+pkill -f "$DIR/snow/inject.mjs" 2>/dev/null
+nohup node "$DIR/snow/inject.mjs" "$PORT" >"$LOG" 2>&1 &
+echo "Tuyết đang bật (log: $LOG). Ctrl+Alt+S để bật/tắt trong Orca."

@@ -1,0 +1,45 @@
+# Orca Noel
+
+A Christmas kit for [Orca](https://github.com/stablyai/orca): two installable plugins plus an optional falling-snow overlay.
+
+| Part | What | How you get it |
+|---|---|---|
+| `theme/` — **Noel Theme** | Noel Night (dark) + Noel Snow (light) app themes and terminal colors | Orca plugin |
+| `icons/` — **Noel Icons** | 26 Christmas SVG file/folder icons | Orca plugin |
+| `snow/` — **Snow overlay** | Falling snow that piles up on the status bar, shooting stars, optional string lights | Script, **not** a plugin (see below) |
+
+## Install the theme and icons
+
+1. Orca → Settings → Plugins → **Turn on plugins**.
+2. ⋯ → **Catalog sources…** → add `https://github.com/anhbt-nho/orca-noel.git`, ref `main`.
+3. Install **Noel Theme** and **Noel Icons** (both are `data` plugins: colors and SVGs only, they run no code and need no approval).
+4. Settings → Appearance: choose *Noel Night* or *Noel Snow*, and the *Noel Icons* icon theme.
+
+## Snow overlay (optional, macOS)
+
+Orca has no extension point for drawing over its UI, so the snow is injected through Chromium's remote debugging port instead.
+
+```sh
+git clone https://github.com/anhbt-nho/orca-noel.git
+cd orca-noel
+./orca-noel        # starts Orca with --remote-debugging-port=9333 and injects the overlay
+```
+
+Requirements: macOS, Node 22+ (global `WebSocket`/`fetch`). Orca must be started *by* this script: if Orca is
+already running without the debug port, quit it first (⌘Q). Closing Orca ends the snow.
+
+Hotkeys (capture phase, so they work inside the terminal): `⌃⌥S` toggle snow · `⌃⌥C` sweep the pile · `⌃⌥L` string lights.
+Respects *Reduce motion*. Drawing runs in a Web Worker on an OffscreenCanvas at 1× DPR to keep Orca's UI thread free.
+
+**Security note.** The debug port listens on `127.0.0.1` only, but any process on your machine can use it to
+control Orca while it is open. Only use the overlay on a machine you trust, and don't expose that port.
+
+## Development
+
+```sh
+orca plugin validate ./theme && orca plugin validate ./icons
+orca plugin dev load ./theme   # try changes live
+python3 build-icons.py         # regenerate icons/icons/*.svg
+```
+
+MIT licensed.

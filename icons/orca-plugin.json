@@ -1,0 +1,22 @@
+{
+  "manifestVersion": 2,
+  "id": "noel-icons",
+  "name": "Noel Icons",
+  "version": "1.0.0",
+  "description": "Christmas file-tree icons: baubles, candy canes, snowflakes, gifts, Santa-hat tests and icy folders.",
+  "engines": {
+    "orca": ">=1.4.246"
+  },
+  "execution": "data",
+  "contributes": {
+    "iconThemes": [
+      {
+        "id": "noel-icons",
+        "title": "Noel Icons",
+        "path": "icons/theme.json"
+      }
+    ]
+  },
+  "license": "MIT",
+  "repository": "https://github.com/anhbt-nho/orca-noel"
+}
