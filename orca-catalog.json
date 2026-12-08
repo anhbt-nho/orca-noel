@@ -1,0 +1,81 @@
+{
+  "catalogVersion": 2,
+  "name": "Orca Noel",
+  "owner": "anhbt-nho",
+  "plugins": [
+    {
+      "id": "anhbt-nho.noel-theme",
+      "source": {
+        "kind": "git",
+        "url": "https://github.com/anhbt-nho/orca-noel.git",
+        "ref": "main",
+        "path": "theme"
+      },
+      "description": "Christmas app theme: Noel Night and Noel Snow, with terminal colors.",
+      "categories": [
+        "themes"
+      ],
+      "releases": [
+        {
+          "version": "1.0.0",
+          "commit": "d8ca63b928fb71fceb12e0cf7ba1cf33ab39c74a",
+          "contentHash": "bba36e4b852659186ddeb9352c938f398704dbc0236bc1a28d1b3319e5688e67",
+          "execution": "data",
+          "minimumOrca": "1.4.246",
+          "name": "Noel Theme",
+          "contributes": [
+            {
+              "kind": "themes",
+              "name": "Noel Night"
+            },
+            {
+              "kind": "themes",
+              "name": "Noel Snow"
+            },
+            {
+              "kind": "terminalThemes",
+              "name": "Noel Night"
+            },
+            {
+              "kind": "terminalThemes",
+              "name": "Noel Snow"
+            }
+          ],
+          "license": "MIT",
+          "repository": "https://github.com/anhbt-nho/orca-noel"
+        }
+      ]
+    },
+    {
+      "id": "anhbt-nho.noel-icons",
+      "source": {
+        "kind": "git",
+        "url": "https://github.com/anhbt-nho/orca-noel.git",
+        "ref": "main",
+        "path": "icons"
+      },
+      "description": "Christmas file-tree icons: baubles, candy canes, snowflakes and Santa hats.",
+      "categories": [
+        "icons"
+      ],
+      "releases": [
+        {
+          "version": "1.0.0",
+          "commit": "d8ca63b928fb71fceb12e0cf7ba1cf33ab39c74a",
+          "contentHash": "a070faa5154f114afa5d7809953e0a3e82e641441ba57203e4c726acba7e21e8",
+          "execution": "data",
+          "minimumOrca": "1.4.246",
+          "name": "Noel Icons",
+          "contributes": [
+            {
+              "kind": "iconThemes",
+              "name": "Noel Icons"
+            }
+          ],
+          "license": "MIT",
+          "repository": "https://github.com/anhbt-nho/orca-noel"
+        }
+      ]
+    }
+  ]
+}
