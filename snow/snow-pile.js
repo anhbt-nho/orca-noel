@@ -5,14 +5,16 @@ globalThis.__noelCreatePile = ctx => {
   const COLUMN = 6
   // Lớp tuyết mỏng luôn có sẵn để mép đáy không trống trơn ngay từ đầu.
   const BASE = 1.5
-  // Trần 12px: dòng cuối của terminal/chat nằm sát đáy vùng nội dung, đống cao hơn sẽ che chữ đang đọc.
-  const MAX = 12
+  // Không có trần riêng: để treo máy thì tuyết cứ đọng dần cho tới khi đầy tới đỉnh cửa sổ (maxHeight), và
+  // người dùng tự quét bằng ⌃⌥C. Đây là chủ ý (đã từng giới hạn 12px để khỏi che chữ, bị đổi theo yêu cầu).
+  // Màu chuyển sắc (trắng → xanh nhạt) chỉ trải trên 40px sát kệ; phần cao hơn trắng hẳn, khỏi kéo dãn theo cả đống.
+  const GRADIENT_DEPTH = 40
   // Màu theo nền: trên nền tối tuyết trắng nổi sẵn; trên nền sáng phải có viền xanh đậm hơn mới thấy mép.
   const PALETTES = {
     dark: { top: '#ffffff', bottom: '#cfe6f7', edge: 'rgba(140,175,210,0.9)' },
     light: { top: '#ffffff', bottom: '#d6e8f5', edge: 'rgba(90,135,182,0.95)' },
   }
-  // Độ cao cộng vào mỗi đơn vị bán kính bông chạm đất; với mật độ mặc định thì đầy trần sau ~3 phút.
+  // Độ cao cộng vào mỗi đơn vị bán kính bông chạm đất; với mật độ mặc định thì đống tuyết cao thêm ~4px/phút.
   const GAIN = 2.5
   // Một bông rải lên 5 cột (tổng trọng số = 1) để đống tuyết thành gò thay vì cột nhọn.
   const SPREAD = [0.1, 0.2, 0.4, 0.2, 0.1]
@@ -33,6 +35,8 @@ globalThis.__noelCreatePile = ctx => {
   // Hoành độ mép quét đang tiến từ trái sang phải; -1 là không đang quét.
   let sweepX = -1
 
+  // Chiều cao tối đa của đống tuyết: từ kệ (trên thanh trạng thái) lên tới đỉnh cửa sổ.
+  const maxHeight = () => Math.max(BASE, height - ground)
   const column = x => Math.max(0, Math.min(heights.length - 1, Math.floor(x / COLUMN)))
 
   function reset(w, h) {
@@ -44,7 +48,7 @@ globalThis.__noelCreatePile = ctx => {
 
   function buildGradient() {
     const floor = height - ground
-    gradient = ctx.createLinearGradient(0, floor - MAX, 0, floor)
+    gradient = ctx.createLinearGradient(0, floor - GRADIENT_DEPTH, 0, floor)
     gradient.addColorStop(0, palette.top)
     gradient.addColorStop(1, palette.bottom)
   }
@@ -67,7 +71,7 @@ globalThis.__noelCreatePile = ctx => {
     for (let k = -2; k <= 2; k++) {
       const i = center + k
       if (i >= 0 && i < heights.length) {
-        heights[i] = Math.min(MAX, heights[i] + radius * GAIN * SPREAD[k + 2])
+        heights[i] = Math.min(maxHeight(), heights[i] + radius * GAIN * SPREAD[k + 2])
       }
     }
   }
