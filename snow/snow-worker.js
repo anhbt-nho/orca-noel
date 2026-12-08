@@ -276,6 +276,8 @@ onmessage = e => {
     pointer = { x: m.x, y: m.y, at: performance.now() }
   } else if (m.type === 'clear') {
     pile?.clear()
+  } else if (m.type === 'broom') {
+    pile?.setBroom(m.bitmap)
   } else if (m.type === 'run') {
     m.on ? start() : stop()
   }

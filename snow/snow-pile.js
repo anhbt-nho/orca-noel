@@ -21,9 +21,9 @@ globalThis.__noelCreatePile = ctx => {
   // Tan 0,02px/giây mỗi cột: chậm hơn nhiều so với lúc tuyết rơi nên đống tuyết vẫn đầy dần.
   const MELT = 0.02
   const SMOOTH = 1.5
-  // Quét sạch đống tuyết trong 0,8 giây: đủ nhanh để thấy là "gạt đi" chứ không phải biến mất đột ngột,
-  // mà không kéo dài tới mức che mất ô nhập ở đáy lâu hơn lúc đang đọng.
-  const SWEEP_SECONDS = 0.8
+  // Quét sạch đống tuyết trong 1,6 giây: đủ chậm để thấy cây chổi quét qua, mà không kéo dài tới mức che mất
+  // ô nhập ở đáy lâu hơn lúc đang đọng.
+  const SWEEP_SECONDS = 1.6
 
   let heights = new Float32Array(0)
   let width = 0
@@ -34,6 +34,11 @@ globalThis.__noelCreatePile = ctx => {
   let ground = 0
   // Hoành độ mép quét đang tiến từ trái sang phải; -1 là không đang quét.
   let sweepX = -1
+  // Chiều cao cây chổi (px) chọn lúc bắt đầu quét theo đỉnh đống tuyết, để chổi không bị vùi mất.
+  let broomSize = 0
+  // Ảnh chổi (ImageBitmap từ snow.js); chưa có thì vẽ chổi bằng path.
+  let broomImage = null
+  let broomTime = 0
 
   // Chiều cao tối đa của đống tuyết: từ kệ (trên thanh trạng thái) lên tới đỉnh cửa sổ.
   const maxHeight = () => Math.max(BASE, height - ground)
@@ -77,18 +82,27 @@ globalThis.__noelCreatePile = ctx => {
   }
 
   function clear() {
+    if (sweepX >= 0) return
+    let peak = 0
+    for (let i = 0; i < heights.length; i++) peak = Math.max(peak, heights[i])
+    broomSize = Math.max(90, Math.min(260, peak * 1.4))
+    broomTime = 0
     sweepX = 0
   }
 
   function update(dt) {
     if (sweepX >= 0) {
       sweepX += (width / SWEEP_SECONDS) * dt
+      broomTime += dt
       const upTo = Math.min(heights.length, Math.ceil(sweepX / COLUMN))
+      // Chổi đi tới đâu sạch tới đó; không dồn tuyết sang phía trước (dồn thì ụ tuyết cao vọt lên khi quét).
       for (let i = 0; i < upTo; i++) heights[i] = BASE
-      if (sweepX >= width) sweepX = -1
+      if (sweepX >= width + broomSize) sweepX = -1
     }
     const k = Math.min(1, dt * SMOOTH)
-    for (let i = 1; i < heights.length - 1; i++) {
+    // Lúc đang quét, không dàn phẳng phần đã quét (tránh tuyết bên phải "chảy" ngược về sau chổi).
+    const from = sweepX >= 0 ? Math.max(1, Math.ceil(sweepX / COLUMN)) : 1
+    for (let i = from; i < heights.length - 1; i++) {
       heights[i] += ((heights[i - 1] + heights[i + 1]) / 2 - heights[i]) * k
     }
     for (let i = 0; i < heights.length; i++) {
@@ -118,7 +132,72 @@ globalThis.__noelCreatePile = ctx => {
     ctx.moveTo(0, height - ground - heights[0])
     trace()
     ctx.stroke()
+    if (sweepX >= 0) (broomImage ? drawBroomImage() : drawBroom())
   }
 
-  return { reset, setGround, setPalette, surface, land, clear, update, draw }
+  // Chổi bằng ảnh: tâm xoay ở chân chổi (chạm kệ tại sweepX). Lắc qua lại hai bên ±22° như đang quét,
+  // nghiêng sẵn một chút về sau vì đang đẩy sang phải; chân chổi nảy nhẹ theo mỗi nhịp quét.
+  function drawBroomImage() {
+    const h = broomSize * 1.25
+    const w = (h * broomImage.width) / broomImage.height
+    const floor = height - ground
+    const phase = broomTime * 11
+    const angle = -0.18 + Math.sin(phase) * 0.38
+    const lift = Math.abs(Math.cos(phase)) * h * 0.03
+    ctx.save()
+    ctx.globalAlpha = 1
+    ctx.translate(sweepX, floor - lift)
+    ctx.rotate(angle)
+    ctx.drawImage(broomImage, -w / 2, -h, w, h)
+    ctx.restore()
+  }
+
+  // Cây chổi rơm (dự phòng khi chưa nạp được ảnh): chân chổi tì xuống kệ tại sweepX, cán ngả về sau (đang đẩy sang phải),
+  // lắc nhẹ theo nhịp quét. Vẽ bằng path nên không phụ thuộc font emoji trong worker.
+  function drawBroom() {
+    const s = broomSize
+    const floor = height - ground
+    const wobble = Math.sin(broomTime * 14) * 0.06
+    ctx.save()
+    ctx.globalAlpha = 1
+    ctx.translate(sweepX, floor)
+    ctx.rotate(-0.42 + wobble)
+    // Cán gỗ
+    ctx.lineCap = 'round'
+    ctx.strokeStyle = '#7a4a24'
+    ctx.lineWidth = Math.max(3, s * 0.05)
+    ctx.beginPath()
+    ctx.moveTo(0, -s * 0.32)
+    ctx.lineTo(0, -s)
+    ctx.stroke()
+    // Bó rơm: hình thang loe xuống
+    const top = -s * 0.36
+    const wTop = s * 0.1
+    const wBot = s * 0.26
+    ctx.fillStyle = '#e0b04a'
+    ctx.beginPath()
+    ctx.moveTo(-wTop, top)
+    ctx.lineTo(wTop, top)
+    ctx.lineTo(wBot, 0)
+    ctx.lineTo(-wBot, 0)
+    ctx.closePath()
+    ctx.fill()
+    // Sợi rơm
+    ctx.strokeStyle = '#a8761f'
+    ctx.lineWidth = 1
+    ctx.beginPath()
+    for (let t = -0.8; t <= 0.81; t += 0.2) {
+      ctx.moveTo(wTop * t, top + 2)
+      ctx.lineTo(wBot * t, -1)
+    }
+    ctx.stroke()
+    // Dây buộc đỏ kiểu Noel
+    ctx.fillStyle = '#c8283a'
+    ctx.fillRect(-wTop * 1.15, top - s * 0.03, wTop * 2.3, s * 0.06)
+    ctx.restore()
+  }
+
+  const setBroom = bitmap => (broomImage = bitmap)
+
+  return { reset, setGround, setPalette, surface, land, clear, update, draw, setBroom }
 }
