@@ -2,6 +2,24 @@
 
 A Christmas kit for [Orca](https://github.com/stablyai/orca): two installable plugins plus an optional falling-snow overlay.
 
+## Preview
+
+**Noel Night** with the snow overlay (string lights on, snow piled on the status bar):
+
+![Noel Night with falling snow and string lights](docs/images/noel-night.png)
+
+**Noel Snow** (light theme; the snow turns blue-grey so it stays visible on a light background):
+
+![Noel Snow light theme](docs/images/noel-snow.png)
+
+**Noel Icons** in the file tree (dark and light):
+
+![Noel Icons in dark and light](docs/images/noel-icons.png)
+
+<sub>Previews are rendered from a mock-up of Orca's layout with placeholder content, using the real theme colors, icon files and snow overlay.</sub>
+
+## What's in the kit
+
 | Part | What | How you get it |
 |---|---|---|
 | `theme/` — **Noel Theme** | Noel Night (dark) + Noel Snow (light) app themes and terminal colors | Orca plugin |
