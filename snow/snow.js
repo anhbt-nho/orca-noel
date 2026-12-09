@@ -112,6 +112,13 @@
       worker.postMessage({ type: 'init', canvas: offscreen, ...size() }, [offscreen])
       sync()
       worker.postMessage({ type: 'lights', on: lightsOn })
+      // Ảnh cây chổi cho hoạt ảnh quét; lỗi thì worker tự vẽ chổi bằng path.
+      if (window.__noelBroom)
+        fetch(window.__noelBroom)
+          .then(r => r.blob())
+          .then(createImageBitmap)
+          .then(bitmap => worker.postMessage({ type: 'broom', bitmap }, [bitmap]))
+          .catch(error => console.warn('[noel] không nạp được ảnh chổi:', error))
       syncLayout()
       setInterval(syncLayout, 4000)
       new MutationObserver(syncLayout).observe(document.documentElement, { attributes: true, attributeFilter: ['class', 'style'] })
@@ -143,15 +150,21 @@
   })
   document.addEventListener('visibilitychange', sync)
   reduceMotion.addEventListener('change', sync)
-  // Ctrl+Alt+S bật/tắt tuyết khi đang cần tập trung; Ctrl+Alt+C quét sạch tuyết đã đọng ở đáy;
-  // Ctrl+Alt+L bật/tắt dây đèn.
+  // Điều khiển: khối "❄ Orca Noel" trên thanh trạng thái (bấm mở menu, kéo để dời chỗ) và/hoặc phím ⌃⌥S/C/L.
+  // Chọn lúc chạy bằng ORCA_NOEL_CONTROLS = both (mặc định) | block | keys; phím tắt bật/tắt được ngay trong menu
+  // (nhớ qua lần mở sau), mặc định theo ORCA_NOEL_KEYS (1 = bật).
+  const config = window.__noelConfig ?? {}
+  const mode = ['both', 'block', 'keys'].includes(config.controls) ? config.controls : 'both'
+  const storedKeys = localStorage.getItem('noelKeys')
+  let keysOn = mode === 'keys' || (storedKeys === null ? config.keys !== false : storedKeys === '1')
+
   // Nghe ở pha capture: xterm của Orca xử lý keydown ngay trên ô nhập ẩn của nó và chặn nổi bọt, nên listener
   // thường không bao giờ nhận được phím khi con trỏ đang trong terminal. Capture chạy trước nó; phím của mình
   // bị chặn luôn để terminal không gửi Ctrl+Alt+C xuống shell như một ký tự điều khiển.
   window.addEventListener(
     'keydown',
     e => {
-      if (!e.ctrlKey || !e.altKey || !['KeyS', 'KeyC', 'KeyL'].includes(e.code)) return
+      if (!keysOn || !e.ctrlKey || !e.altKey || !['KeyS', 'KeyC', 'KeyL'].includes(e.code)) return
       e.preventDefault()
       e.stopPropagation()
       if (e.code === 'KeyS') toggle()
@@ -161,5 +174,135 @@
     true,
   )
 
-  window.__noelSnow = { toggle, clear, toggleLights, stats, canvas }
+  function setKeys(on) {
+    keysOn = on
+    localStorage.setItem('noelKeys', on ? '1' : '0')
+  }
+
+  // Khối nằm gọn trong thanh trạng thái (cao bằng thanh), mặc định ở giữa vì chỗ đó Orca để trống. Kéo để dời;
+  // vị trí lưu theo tỉ lệ chiều ngang + khoảng cách tới đáy, nên đổi cỡ cửa sổ không bị văng ra ngoài.
+  function mountBlock() {
+    const root = document.createElement('div')
+    root.style.cssText =
+      'position:fixed;z-index:2147483647;font:600 12px -apple-system,system-ui,sans-serif;user-select:none;' +
+      '-webkit-app-region:no-drag;transform:translateX(-50%);'
+    const pill = document.createElement('div')
+    pill.innerHTML = '<span style="font-size:15px;line-height:1">❄</span><span>Orca Noel</span>'
+    pill.title = 'Orca Noel: click for the menu, drag to move, double-click to reset'
+    pill.style.cssText =
+      'display:flex;align-items:center;gap:6px;padding:0 12px;border-radius:999px;cursor:pointer;white-space:nowrap;' +
+      'color:#fff;background:linear-gradient(90deg,#1f6f4a,#b3263a);box-shadow:0 1px 6px rgba(0,0,0,.35);' +
+      'opacity:.85;transition:opacity .15s;'
+    const menu = document.createElement('div')
+    menu.style.cssText =
+      'display:none;position:absolute;left:50%;transform:translateX(-50%);min-width:210px;padding:5px;border-radius:10px;' +
+      'background:rgba(24,28,36,.97);color:#eee;font-weight:400;font-size:13px;box-shadow:0 8px 28px rgba(0,0,0,.45);'
+    const open = () => menu.style.display !== 'none'
+    const hide = () => {
+      menu.style.display = 'none'
+      pill.style.opacity = '.85'
+    }
+    const item = (run, closeAfter = false) => {
+      const row = document.createElement('div')
+      row.style.cssText = 'display:flex;justify-content:space-between;gap:16px;padding:7px 10px;border-radius:6px;cursor:pointer;white-space:nowrap;'
+      row.onmouseenter = () => (row.style.background = 'rgba(255,255,255,.12)')
+      row.onmouseleave = () => (row.style.background = '')
+      row.onclick = e => {
+        e.stopPropagation()
+        run()
+        if (closeAfter) hide()
+        else render()
+      }
+      menu.appendChild(row)
+      return row
+    }
+    const label = (row, text, hint) =>
+      (row.innerHTML = `<span>${text}</span><span style="opacity:.5">${keysOn && hint ? hint : ''}</span>`)
+    const rowSnow = item(toggle)
+    const rowClear = item(clear, true)
+    const rowLights = item(toggleLights)
+    const line = document.createElement('div')
+    line.style.cssText = 'height:1px;margin:4px 6px;background:rgba(255,255,255,.12);'
+    menu.appendChild(line)
+    const rowKeys = item(() => setKeys(!keysOn))
+    function render() {
+      label(rowSnow, enabled ? 'Turn snow off' : 'Turn snow on', '⌃⌥S')
+      label(rowClear, 'Sweep the snow', '⌃⌥C')
+      rowClear.style.display = enabled ? '' : 'none'
+      label(rowLights, lightsOn ? 'Turn lights off' : 'Turn lights on', '⌃⌥L')
+      rowKeys.innerHTML = `<span>Shortcuts ⌃⌥S / C / L</span><span style="opacity:.7">${keysOn ? 'On' : 'Off'}</span>`
+    }
+
+    // Vị trí: x = tỉ lệ chiều ngang tâm khối, y = khoảng từ đáy tới đáy khối. Mặc định giữa thanh trạng thái.
+    let pos = null
+    try {
+      pos = JSON.parse(localStorage.getItem('noelBlockPos'))
+    } catch {}
+    function place() {
+      const bar = measureGround()
+      const h = Math.max(22, bar ? bar - 2 : 26)
+      pill.style.height = `${h}px`
+      const x = Math.min(0.98, Math.max(0.02, pos?.x ?? 0.5))
+      const y = pos?.y ?? (bar ? 1 : 6)
+      root.style.left = `${x * window.innerWidth}px`
+      root.style.bottom = `${Math.max(0, Math.min(window.innerHeight - h, y))}px`
+      // Menu mở lên nếu khối ở nửa dưới, mở xuống nếu ở nửa trên.
+      const upward = y < window.innerHeight / 2
+      menu.style.bottom = upward ? `${h + 6}px` : ''
+      menu.style.top = upward ? '' : `${h + 6}px`
+    }
+
+    let drag = null
+    pill.addEventListener('pointerdown', e => {
+      if (e.button !== 0) return
+      e.stopPropagation()
+      const rect = root.getBoundingClientRect()
+      drag = { sx: e.clientX, sy: e.clientY, cx: rect.left + rect.width / 2, by: window.innerHeight - rect.bottom, moved: false }
+      pill.setPointerCapture(e.pointerId)
+    })
+    pill.addEventListener('pointermove', e => {
+      if (!drag) return
+      const dx = e.clientX - drag.sx
+      const dy = e.clientY - drag.sy
+      if (!drag.moved && Math.hypot(dx, dy) < 4) return
+      drag.moved = true
+      hide()
+      pos = { x: (drag.cx + dx) / window.innerWidth, y: drag.by - dy }
+      place()
+    })
+    pill.addEventListener('pointerup', e => {
+      if (!drag) return
+      const moved = drag.moved
+      drag = null
+      if (moved) {
+        localStorage.setItem('noelBlockPos', JSON.stringify(pos))
+        return
+      }
+      if (open()) return hide()
+      render()
+      menu.style.display = 'block'
+      pill.style.opacity = '1'
+    })
+    // Bấm đúp: trả khối về giữa thanh trạng thái.
+    pill.addEventListener('dblclick', () => {
+      pos = null
+      localStorage.removeItem('noelBlockPos')
+      hide()
+      place()
+    })
+    pill.onmouseenter = () => (pill.style.opacity = '1')
+    pill.onmouseleave = () => open() || (pill.style.opacity = '.85')
+    window.addEventListener('pointerdown', e => root.contains(e.target) || hide(), true)
+    window.addEventListener('resize', place)
+    root.append(menu, pill)
+    document.documentElement.appendChild(root)
+    place()
+    setInterval(place, 4000)
+  }
+  if (mode !== 'keys') {
+    if (document.documentElement) mountBlock()
+    else document.addEventListener('readystatechange', mountBlock, { once: true })
+  }
+
+  window.__noelSnow = { toggle, clear, toggleLights, setKeys, stats, canvas }
 })()

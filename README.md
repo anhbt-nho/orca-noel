@@ -50,7 +50,23 @@ cd orca-noel
 Requirements: macOS, Node 22+ (global `WebSocket`/`fetch`). Orca must be started *by* this script: if Orca is
 already running without the debug port, quit it first (⌘Q). Closing Orca ends the snow.
 
+**Controls.** A **❄ Orca Noel** block sits in the middle of the status bar. Click it for a menu (snow on/off,
+sweep the snow, string lights, shortcuts on/off); drag it to move it anywhere (the spot is remembered);
+double-click it to put it back in the middle.
+
 Hotkeys (capture phase, so they work inside the terminal): `⌃⌥S` toggle snow · `⌃⌥C` sweep the pile · `⌃⌥L` string lights.
+They can clash with other shortcuts, so they can be switched off from the block's menu (remembered).
+
+Sweeping sends a straw broom across the window, swaying side to side as it clears the pile.
+
+Choose the controls with environment variables when starting `./orca-noel`:
+
+| Variable | Values | Default |
+|---|---|---|
+| `ORCA_NOEL_CONTROLS` | `both` (block + hotkeys) · `block` · `keys` (no block) | `both` |
+| `ORCA_NOEL_KEYS` | `1` hotkeys on · `0` off until turned on in the menu | `1` |
+
+Example: `ORCA_NOEL_KEYS=0 ./orca-noel`.
 Respects *Reduce motion*. Drawing runs in a Web Worker on an OffscreenCanvas at 1× DPR to keep Orca's UI thread free.
 
 **Security note.** The debug port listens on `127.0.0.1` only, but any process on your machine can use it to
